@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ergonomi, Bilgisayar Görüsü ve Görsel Sağlık Sistemleri</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Temel tipografi ve düzleştirilmiş sayfa arka planı */
+        * {
+            box-sizing: border-box;
+        }
+        html {
+            scroll-behavior: smooth;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* Özel durum bildirimi (alert yerine) */
+        .toast-banner {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        /* İnteraktif simülasyon kanvasları için kapsayıcı kuralları */
+        .sim-canvas {
+            display: block;
+            width: 100%;
+            height: 260px;
+            background-color: #0f172a;
+            border-radius: 0.75rem;
+        }
+
+        /* TUI fiziksel mola hatırlatıcısı biçim değiştirme animasyonu */
+        @keyframes tuiBreathing {
+            0%, 100% {
+                transform: scale(1) rotate(0deg);
+                border-radius: 38% 62% 52% 48% / 44% 38% 62% 56%;
+            }
+            50% {
+                transform: scale(1.06) rotate(2deg);
+                border-radius: 54% 46% 40% 60% / 56% 48% 52% 44%;
+            }
+        }
+
+        .tui-orb-calm {
+            animation: tuiBreathing 6s ease-in-out infinite;
+            background: radial-gradient(circle at 30% 25%, #fef3c7 0%, #fbbf24 55%, #d97706 100%);
+            box-shadow: 0 12px 32px rgba(245, 158, 11, 0.28);
+        }
+
+        .tui-orb-alert {
+            animation: tuiBreathing 2.4s ease-in-out infinite;
+            background: radial-gradient(circle at 30% 25%, #ffedd5 0%, #fb923c 55%, #ea580c 100%);
+            box-shadow: 0 14px 36px rgba(234, 88, 12, 0.42);
+        }
+
+        /* Yazdırma görünümü optimizasyonu */
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background-color: #ffffff;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Bildirim Şeridi (Yerel Simülasyon Geri Bildirimi) -->
+    <div id="statusToast" class="toast-banner no-print fixed bottom-4 right-4 z-50 max-w-sm w-[92%] sm:w-auto bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center justify-between gap-3 opacity-0 pointer-events-none translate-y-2">
+        <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+            <span id="toastBadge" class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="toastMessage">Sistem hazır.</span>
+        </div>
+        <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white text-xs font-bold px-1.5 py-0.5 rounded">Kapat</button>
+    </div>
+
+    <!-- Üst Gezinme Çubuğu -->
+    <header class="no-print sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <!-- Özgün Geometrik SVG Marka Simgesi -->
+                <svg class="w-9 h-9 shrink-0" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                    <rect width="36" height="36" rx="10" fill="#0f172a"/>
+                    <ellipse cx="18" cy="18" rx="10" ry="6" stroke="#38bdf8" stroke-width="2.2"/>
+                    <circle cx="18" cy="18" r="3" fill="#f59e0b"/>
+                    <path d="M8 10L11 13M28 10L25 13" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <div class="truncate">
+                    <span class="font-extrabold text-sm sm:text-base tracking-tight text-slate-900 block truncate">Ergonomi &amp; Görsel Sağlık Sistemi</span>
+                    <span class="text-[11px] text-slate-500 hidden sm:block">Bilgisayar Görüsü · EAR · CAFI · Ofis Ergonomisi · TUI</span>
+                </div>
+            </div>
+
+            <nav class="hidden md:flex items-center gap-5 text-xs font-semibold text-slate-600">
+                <a href="#epidemiyoloji" class="hover:text-cyan-700 transition">Epidemiyoloji</a>
+                <a href="#ear-simulasyon" class="hover:text-cyan-700 transition">EAR &amp; Uykusuzluk</a>
+                <a href="#cafi-mudahale" class="hover:text-cyan-700 transition">CAFI &amp; Mikro Mola</a>
+                <a href="#durus-mesafe" class="hover:text-cyan-700 transition">Duruş &amp; Mesafe</a>
+                <a href="#tui-hatirlatici" class="hover:text-cyan-700 transition">Somut Arayüz (TUI)</a>
+                <a href="#sentez" class="hover:text-cyan-700 transition">Temel Bulgular</a>
+            </nav>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="copyReportSummary()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition cursor-pointer">
+                    Özeti Kopyala
+                </button>
+                <button type="button" onclick="window.print()" class="hidden sm:inline-flex px-3 py-2 rounded-xl text-xs font-semibold bg-cyan-700 hover:bg-cyan-800 text-white transition cursor-pointer">
+                    Yazdır
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Kahraman (Hero) Bölümü -->
+    <section class="bg-white border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 text-xs font-semibold">
+                        <span>63 Çalışma · 60.589 Katılımcı Meta-Analiz &amp; Sensörsüz YZ Mimarileri</span>
+                    </div>
+                    <h1 class="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                        Bilgisayar Görüsü, Yapay Zeka ve Somut Etkileşim Temelli Ergonomi ve Görsel Sağlık
+                    </h1>
+                    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                        Uzun süreli dijital ekran kullanımı ve sedanter çalışma alışkanlıkları; <strong class="text-slate-800">Astenopi (görsel yorgunluk)</strong>, <strong class="text-slate-800">Dijital Göz Yorgunluğu (DES)</strong>, <strong class="text-slate-800">Ofis Sendromu</strong> ve <strong class="text-slate-800">Tekrarlayan Zorlanma Yaralanmaları (RSI)</strong> risklerini artırmaktadır. Bu etkileşimli çalışma platformu, dokümandaki tüm epidemiyolojik verileri ve sensörsüz bilgisayar görüsü modellerini (MediaPipe Face Mesh, EAR, CAFI, BlazePose ve TUI) tamamen yerel ve kütüphanesiz simülasyonlarla sunar.
+                    </p>
+                    <div class="flex flex-wrap gap-2.5 pt-1">
+                        <a href="#ear-simulasyon" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
+                            EAR Simülatörünü Dene
+                        </a>
+                        <a href="#cafi-mudahale" class="px-4 py-2.5 rounded-xl bg-cyan-50 hover:bg-cyan-100 text-cyan-900 border border-cyan-200 text-xs sm:text-sm font-semibold transition">
+                            CAFI &amp; Mikro Egzersiz Hesapla
+                        </a>
+                        <a href="#durus-mesafe" class="px-4 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs sm:text-sm font-semibold transition">
+                            Duruş &amp; Mesafe Denetimi
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Özet Metrik Kartları -->
+                <div class="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4">
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                        <div class="text-xs font-semibold text-slate-500">Genel Astenopi</div>
+                        <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">%51</div>
+                        <div class="text-[11px] text-slate-500 mt-1">95% GA: %50 – %52 · 60.589 kişi</div>
+                    </div>
+                    <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-4">
+                        <div class="text-xs font-semibold text-rose-700">Dijital Cihaz Kullanıcıları</div>
+                        <div class="text-2xl sm:text-3xl font-extrabold text-rose-700 mt-1">%90</div>
+                        <div class="text-[11px] text-rose-600 mt-1">Bilgisayar çalışanları: %77</div>
+                    </div>
+                    <div class="bg-cyan-50/70 border border-cyan-200 rounded-2xl p-4">
+                        <div class="text-xs font-semibold text-cyan-800">EAR Uykusuzluk Doğruluğu</div>
+                        <div class="text-2xl sm:text-3xl font-extrabold text-cyan-800 mt-1">%92</div>
+                        <div class="text-[11px] text-cyan-700 mt-1">Tepki &lt; 1 sn · 468 nirengi noktası</div>
+                    </div>
+                    <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4">
+                        <div class="text-xs font-semibold text-emerald-800">Duruş &amp; Mesafe Ort.</div>
+                        <div class="text-2xl sm:text-3xl font-extrabold text-emerald-800 mt-1">%92,6</div>
+                        <div class="text-[11px] text-emerald-700 mt-1">Göz mesafesi tespiti: %95,2</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Ana İçerik Alanı -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+
+        <!-- 1. BÖLÜM: ASTENOPİ VE DİJİTAL GÖZ YORGUNLUĞUNUN EPİDEMİYOLOJİSİ -->
+        <section id="epidemiyoloji" class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 pb-3">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-cyan-700">Bölüm 1 · Epidemiyoloji &amp; Risk Analizi</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Astenopi Prevalansı, Klinik Belirtiler ve Teşhis Kriteri</h2>
+                </div>
+                <p class="text-xs text-slate-500">63 çalışma · 60.589 katılımcı meta-analiz verileri</p>
+            </div>
+
+            <!-- Popülasyon Karşılaştırma ve Pandemi Etkisi -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Sol: Grup Prevalansları & Pandemi Tablosu -->
+                <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 space-y-5">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 mb-3">Popülasyon ve Meslek Gruplarına Göre Astenopi Yaygınlığı</h3>
+                        <div class="space-y-3 text-xs sm:text-sm">
+                            <div>
+                                <div class="flex justify-between font-medium mb-1">
+                                    <span>Dijital Cihaz Kullanıcıları (95% GA: %87 – %93)</span>
+                                    <span class="font-bold text-rose-600">%90</span>
+                                </div>
+                                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-rose-500 rounded-full" style="width: 90%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between font-medium mb-1">
+                                    <span>Üniversite Personeli (95% GA: %73 – %90)</span>
+                                    <span class="font-bold text-amber-600">%81</span>
+                                </div>
+                                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-amber-500 rounded-full" style="width: 81%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between font-medium mb-1">
+                                    <span>Bilgisayar Çalışanları</span>
+                                    <span class="font-bold text-orange-600">%77</span>
+                                </div>
+                                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-orange-500 rounded-full" style="width: 77%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between font-medium mb-1">
+                                    <span>Genel Nüfus (95% GA: %50 – %52)</span>
+                                    <span class="font-bold text-cyan-700">%51</span>
+                                </div>
+                                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-cyan-600 rounded-full" style="width: 51%"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="flex justify-between font-medium mb-1">
+                                    <span>Sağlık Profesyonelleri (95% GA: %39 – %42)</span>
+                                    <span class="font-bold text-slate-700">%41</span>
+                                </div>
+                                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-slate-600 rounded-full" style="width: 41%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pandemi Öncesi / Dönemi Tablosu -->
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                                <tr>
+                                    <th class="py-2.5 px-3 font-bold">Popülasyon Grubu</th>
+                                    <th class="py-2.5 px-3 font-bold">Pandemi Öncesi</th>
+                                    <th class="py-2.5 px-3 font-bold">Pandemi Dönemi</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr>
+                                    <td class="py-2 px-3 font-medium text-slate-800">Genel Yetişkin Nüfus</td>
+                                    <td class="py-2 px-3 text-slate-600">%39 (95% GA: %34 – %43)</td>
+                                    <td class="py-2 px-3 font-semibold text-amber-700">%45 (95% GA: %39 – %51)</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 px-3 font-medium text-slate-800">Üniversite Öğrencileri</td>
+                                    <td class="py-2 px-3 text-slate-600">%36 (95% GA: %31 – %40)</td>
+                                    <td class="py-2 px-3 font-semibold text-rose-700">%57 (95% GA: %53 – %60)</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 px-3 font-medium text-slate-800">Okul Çağındaki Çocuklar</td>
+                                    <td class="py-2 px-3 text-slate-600">%45 (95% GA: %40 – %51)</td>
+                                    <td class="py-2 px-3 font-semibold text-rose-700">%64 (95% GA: %62 – %67)</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Sağ: Klinik Belirtiler & İki Aşamalı Standart Teşhis Kriteri -->
+                <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between space-y-5">
+                    <div class="space-y-3">
+                        <h3 class="text-base font-bold text-slate-900">Klinik Belirtilerin 4 Ana Kategorisi</h3>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1">
+                            <div class="font-bold text-cyan-800">Oküler Semptomlar</div>
+                            <p class="text-slate-600 leading-relaxed">Göz yorgunluğu (%65), göz zorlanması (%47), yanma/irritasyon (%43), kaşıntı (%39), ışık hassasiyeti (%38), görme kalitesinde bozulma (%38), göz ağrısı (%37), göz kuruluğu (%35), odaklanma/okuma güçlüğü (%34), bulanık görme (%34).</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1">
+                            <div class="font-bold text-indigo-800">Nöropsikolojik Semptomlar</div>
+                            <p class="text-slate-600 leading-relaxed">Baş ağrısı (%50), konsantrasyon güçlüğü (%44), bellek veya uyku bozuklukları (%32), bulantı (%29), duygusal stres (%18), baş dönmesi (%11).</p>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1">
+                            <div class="font-bold text-amber-800">Kas-İskelet &amp; Diğer Belirtiler</div>
+                            <p class="text-slate-600 leading-relaxed">Boyun ağrısı (%45), omuz ağrısı (%30), sırt ağrısı (%28), ciltte rahatsızlık hissi (%25), genel halsizlik ve günlük işlev bozulmaları (%16).</p>
+                        </div>
+                    </div>
+
+                    <!-- Standart Teşhis Kriteri Önerisi -->
+                    <div class="p-4 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs space-y-2">
+                        <div class="font-extrabold text-emerald-900 text-sm">Standart Teşhis Kriteri Önerisi (İki Aşamalı)</div>
+                        <p class="text-emerald-950/90 leading-relaxed">
+                            <strong>1. Temel Semptom Koşulu:</strong> Yakın mesafe görsel görev sırasında veya takip eden 30 dakika içinde en az bir birincil semptomun (göz yorgunluğu, göz gerilimi, boyun ağrısı, baş ağrısı veya odaklanma güçlüğü) varlığı.
+                        </p>
+                        <p class="text-emerald-950/90 leading-relaxed">
+                            <strong>2. Risk Faktörü Doğrulaması:</strong> Günlük 4 saatten fazla dijital ekrana maruz kalma, uygunsuz ekran ergonomisi veya yetersiz ortam aydınlatması faktörlerinden en az birinin belgelenmesi.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- İnteraktif Risk Faktörleri (OR > 1) ve Koruyucu Etkenler (OR < 1) Gezgini -->
+            <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">22 Belirleyici Faktör: Olasılık Oranları (OR) Analizi</h3>
+                        <p class="text-xs text-slate-500">OR &gt; 1,0 risk artışını; OR &lt; 1,0 koruyucu etkiyi gösterir.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="filterFactors('all')" id="btnFilterAll" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer">Tümü</button>
+                        <button type="button" onclick="filterFactors('risk')" id="btnFilterRisk" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-rose-50 hover:text-rose-700 cursor-pointer">Risk Faktörleri (OR &gt; 1)</button>
+                        <button type="button" onclick="filterFactors('protective')" id="btnFilterProtective" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">Koruyucu Etkenler (OR &lt; 1)</button>
+                    </div>
+                </div>
+
+                <div id="factorsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs"></div>
+
+                <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200/70 rounded-xl p-3">
+                    <strong>İstatistiksel Not:</strong> İleri yaş (OR = 1,02), kadın cinsiyet (OR = 1,01), gözlük kullanımı (OR = 0,99), ekranda göz seviyesi hizalaması (OR = 0,84) ve suni göz damlası kullanımı (OR = 1,52) meta-analizde istatistiksel olarak anlamlı bir etki göstermemiştir.
+                </p>
+            </div>
+        </section>
+
+        <!-- 2. BÖLÜM: MEDIAPIPE VE GÖZ YÜZEY ORANI (EAR) İLE SÜRÜCÜ UYKUSUZLUK TESPİTİ -->
+        <section id="ear-simulasyon" class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 pb-3">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-cyan-700">Bölüm 2 · Bilgisayar Görüsü &amp; EAR</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">MediaPipe Face Mesh (468 Nokta) ve Göz Yüzey Oranı (EAR)</h2>
+                </div>
+                <p class="text-xs text-slate-500">Eşik: Genellikle 0,25 · Tepki süresi &lt; 1 sn · 20–25 FPS · %92 doğruluk</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Sol: Etkileşimli EAR & Göz Kapağı Dinamik Simülatörü -->
+                <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Etkileşimli EAR &amp; Uykusuzluk Karar Simülatörü</h3>
+                            <p class="text-xs text-slate-500">Göz açıklığını kaydırarak EAR değerini test edin ve uyuklama alarmını gözlemleyin.</p>
+                        </div>
+                        <span id="earAlertBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Uyanık (EAR &gt; 0,25)</span>
+                    </div>
+
+                    <canvas id="earCanvas" class="sim-canvas"></canvas>
+
+                    <div class="space-y-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                        <div class="flex items-center justify-between text-xs font-semibold">
+                            <label for="earSlider" class="text-slate-700">Göz Kapak Açıklığı / Canlı EAR Değeri:</label>
+                            <span id="earSliderValue" class="font-bold text-cyan-800">0,32</span>
+                        </div>
+                        <input id="earSlider" type="range" min="0.06" max="0.40" step="0.01" value="0.32" class="w-full accent-cyan-700 cursor-pointer" oninput="onEarSliderChange(this.value)">
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button type="button" onclick="setPresetEar(0.32, 'Açık Göz (EAR ≈ 0,32)')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 cursor-pointer">Açık (0,32)</button>
+                            <button type="button" onclick="setPresetEar(0.18, 'Eşik Altı (EAR = 0,18)')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 cursor-pointer">Eşik Altı (0,18)</button>
+                            <button type="button" onclick="setPresetEar(0.08, 'Kapalı Göz (EAR ≈ 0,08)')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 cursor-pointer">Kapalı (0,08)</button>
+                            <button type="button" onclick="simulateBlinkCycle()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-700 text-white hover:bg-cyan-800 cursor-pointer">Doğal Göz Kırpma Simüle Et</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sağ: Literatür Kıyaslaması & Kısıtlamalar -->
+                <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <h3 class="text-base font-bold text-slate-900">Literatür Kıyaslaması ve Performans</h3>
+                        <div class="space-y-2 text-xs">
+                            <div class="p-3 rounded-xl bg-cyan-50/80 border border-cyan-200">
+                                <div class="flex justify-between font-bold text-cyan-950">
+                                    <span>Önerilen Sistem (MediaPipe Face Mesh - 468 Nokta)</span>
+                                    <span>%92,0</span>
+                                </div>
+                                <p class="text-cyan-900/80 mt-0.5">Düşük kaynak, GPU gerektirmeden CPU/720p webcam, %6 yanlış pozitif, %3 yanlış negatif.</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="flex justify-between font-bold text-slate-800">
+                                    <span>Deng &amp; Wu - DriCare (MC-KCF, 68 Nokta)</span>
+                                    <span>%92,0</span>
+                                </div>
+                                <p class="text-slate-600 mt-0.5">Yüksek doğruluk ancak karmaşık donanım ihtiyacı.</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="flex justify-between font-bold text-slate-800">
+                                    <span>Singh &amp; Krajewski (Yüz/Göz Takibi)</span>
+                                    <span>%80,0</span>
+                                </div>
+                                <p class="text-slate-600 mt-0.5">Görüntü işleme tabanlı izleme.</p>
+                            </div>
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="flex justify-between font-bold text-slate-800">
+                                    <span>Park et al. - DDD Ağ (AlexNet, VGG-FaceNet)</span>
+                                    <span>%73,06</span>
+                                </div>
+                                <p class="text-slate-600 mt-0.5">RGB video derin ağları, yüksek bilgi-işlem yükü.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-amber-50/80 border border-amber-200 text-xs text-amber-950 space-y-1">
+                        <div class="font-bold">Mevcut Kısıtlamalar ve Gelecek Hedefleri</div>
+                        <p class="leading-relaxed">
+                            Yetersiz/aşırı ışık, koyu veya yansımalı gözlükler, aşırı kafa dönüşleri ve esneme/kafa sallama eksikliği mevcut sınırlardır. Gelecekte IR/termal kamera, CNN/RNN eşik uyarlaması ve Raspberry Pi/Jetson Nano ADAS entegrasyonu hedeflenmektedir.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. BÖLÜM: YAPAY ZEKA DESTEKLİ MİKRO-RASTGELE MÜDAHALE (CAFI & DES) -->
+        <section id="cafi-mudahale" class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 pb-3">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-cyan-700">Bölüm 3 · Adaptif Mikro Müdahale</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Bileşik YZ Yorgunluk İndeksi (CAFI) ve 14 Günlük Deney Bulguları</h2>
+                </div>
+                <p class="text-xs text-slate-500">100 katılımcı (50 Kontrol · 50 Deney) · 30–60 sn mikro egzersizler</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Sol: CAFI Hesaplayıcı & Mikro Egzersiz Seçici -->
+                <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Bileşik YZ Yorgunluk İndeksi (CAFI) Hesaplayıcı</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            CAFI = w₁(Kırpma Sapması) + w₂(Bakış İstikrarsızlığı) + w₃(Duruş Varyansı) + w₄(Ekrana Maruz Kalma)
+                        </p>
+                    </div>
+
+                    <div class="space-y-3 text-xs">
+                        <div>
+                            <div class="flex justify-between font-semibold mb-1">
+                                <span>1. Kırpma Sapması (w₁)</span>
+                                <span id="valBlinkDev" class="text-cyan-800">%45</span>
+                            </div>
+                            <input id="cafiBlink" type="range" min="0" max="100" value="45" class="w-full accent-cyan-700 cursor-pointer" oninput="updateCafiCalc()">
+                        </div>
+                        <div>
+                            <div class="flex justify-between font-semibold mb-1">
+                                <span>2. Bakış İstikrarsızlığı (w₂)</span>
+                                <span id="valGazeInst" class="text-cyan-800">%40</span>
+                            </div>
+                            <input id="cafiGaze" type="range" min="0" max="100" value="40" class="w-full accent-cyan-700 cursor-pointer" oninput="updateCafiCalc()">
+                        </div>
+                        <div>
+                            <div class="flex justify-between font-semibold mb-1">
+                                <span>3. Duruş Varyansı (w₃)</span>
+                                <span id="valPostVar" class="text-cyan-800">%50</span>
+                            </div>
+                            <input id="cafiPosture" type="range" min="0" max="100" value="50" class="w-full accent-cyan-700 cursor-pointer" oninput="updateCafiCalc()">
+                        </div>
+                        <div>
+                            <div class="flex justify-between font-semibold mb-1">
+                                <span>4. Ekrana Maruz Kalma Süresi (w₄)</span>
+                                <span id="valExposure" class="text-cyan-800">%65</span>
+                            </div>
+                            <input id="cafiExposure" type="range" min="0" max="100" value="65" class="w-full accent-cyan-700 cursor-pointer" oninput="updateCafiCalc()">
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-slate-900 text-white flex items-center justify-between gap-4">
+                        <div>
+                            <div class="text-[11px] uppercase tracking-wider text-slate-400">Hesaplanan CAFI Skoru</div>
+                            <div id="cafiScoreDisplay" class="text-2xl font-extrabold text-cyan-400">50,0 / 100</div>
+                            <div id="cafiRecommendation" class="text-xs text-slate-300 mt-0.5">Önerilen mikro müdahale: Göz Kırpma Eğitimi (30–60 sn)</div>
+                        </div>
+                        <button type="button" onclick="applyMicroExercise()" class="px-3.5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs shrink-0 cursor-pointer transition">
+                            Mikro Egzersiz Uygula
+                        </button>
+                    </div>
+
+                    <!-- Mikro-Rastgele Egzersiz Türlerinin Etkinliği -->
+                    <div class="space-y-2">
+                        <div class="text-xs font-bold text-slate-800">Mikro-Rastgele Egzersiz Türleri (30–60 sn) ve Etkinliği</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="font-bold text-slate-900">Oyunlaştırılmış Görevler</div>
+                                <div class="text-emerald-700 font-semibold">Çok Yüksek CAFI Düşüşü · Çok Yüksek Katılım</div>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="font-bold text-slate-900">Göz Kırpma Eğitimi</div>
+                                <div class="text-cyan-800 font-semibold">Yüksek CAFI Düşüşü · Yüksek Katılım</div>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="font-bold text-slate-900">Odak Değiştirme</div>
+                                <div class="text-cyan-800 font-semibold">Yüksek CAFI Düşüşü · Orta Katılım</div>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="font-bold text-slate-900">Palming &amp; Görsel Farkındalık</div>
+                                <div class="text-slate-700 font-semibold">Orta CAFI Düşüşü · Orta–Yüksek Katılım</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sağ: 14 Günlük Klinik Deney Tablosu ve Memnuniyet Puanları -->
+                <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl p-5 space-y-5">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">DESQ ve DAS Değişim Analizi (14 Günlük Deney)</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">20–35 yaş arası, günde ortalama &gt;5 saat ekran kullanan 100 katılımcı · Veriler yerel işlenmiştir.</p>
+                    </div>
+
+                    <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                                <tr>
+                                    <th class="py-2 px-2.5 font-bold">Metrik / Grup</th>
+                                    <th class="py-2 px-2.5 font-bold">Ön Test</th>
+                                    <th class="py-2 px-2.5 font-bold">Son Test</th>
+                                    <th class="py-2 px-2.5 font-bold">Değişim</th>
+                                    <th class="py-2 px-2.5 font-bold">İstatistik</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                <tr>
+                                    <td class="py-2 px-2.5 font-medium">DES - Kontrol</td>
+                                    <td class="py-2 px-2.5">4,1 ± 0,6</td>
+                                    <td class="py-2 px-2.5">3,5 ± 0,5</td>
+                                    <td class="py-2 px-2.5 font-semibold text-slate-700">-0,6</td>
+                                    <td class="py-2 px-2.5 text-slate-600">t(49) = 18,3, p &lt; 0,001</td>
+                                </tr>
+                                <tr class="bg-emerald-50/50">
+                                    <td class="py-2 px-2.5 font-bold text-emerald-950">DES - Deney (YZ)</td>
+                                    <td class="py-2 px-2.5">4,2 ± 0,5</td>
+                                    <td class="py-2 px-2.5 font-bold text-emerald-800">2,1 ± 0,4</td>
+                                    <td class="py-2 px-2.5 font-bold text-emerald-700">-2,1</td>
+                                    <td class="py-2 px-2.5 text-emerald-900">t(98) = 14,5, p &lt; 0,001</td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2 px-2.5 font-medium">DAS (Baş Dönmesi) - Kontrol</td>
+                                    <td class="py-2 px-2.5">3,2 ± 0,7</td>
+                                    <td class="py-2 px-2.5">2,8 ± 0,6</td>
+                                    <td class="py-2 px-2.5 font-semibold text-slate-700">-0,4</td>
+                                    <td class="py-2 px-2.5 text-slate-600">t(49) = 16,7, p &lt; 0,001</td>
+                                </tr>
+                                <tr class="bg-emerald-50/50">
+                                    <td class="py-2 px-2.5 font-bold text-emerald-950">DAS (Baş Dönmesi) - Deney</td>
+                                    <td class="py-2 px-2.5">3,3 ± 0,6</td>
+                                    <td class="py-2 px-2.5 font-bold text-emerald-800">1,5 ± 0,5</td>
+                                    <td class="py-2 px-2.5 font-bold text-emerald-700">-1,8</td>
+                                    <td class="py-2 px-2.5 text-emerald-900">t(98) = 12,9, p &lt; 0,001</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Memnuniyet Puanları (1-5 Ölçeği) -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[11px] text-slate-500">Genel Konfor</div>
+                            <div class="text-base font-extrabold text-slate-900 mt-0.5">4,5 ± 0,5</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[11px] text-slate-500">Duruş İyileşmesi</div>
+                            <div class="text-base font-extrabold text-slate-900 mt-0.5">4,4 ± 0,5</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[11px] text-slate-500">Görsel Yorgunluk Az.</div>
+                            <div class="text-base font-extrabold text-slate-900 mt-0.5">4,3 ± 0,6</div>
+                        </div>
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                            <div class="text-[11px] text-slate-500">Üretkenlik Artışı</div>
+                            <div class="text-base font-extrabold text-slate-900 mt-0.5">4,2 ± 0,6</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. BÖLÜM: MEDIAPIPE İLE OFİS SENDROMU RİSK AZALTIMI VE DURUŞ/MESAFE KONTROLÜ -->
+        <section id="durus-mesafe" class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 pb-3">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-cyan-700">Bölüm 4 · Sensor-Free Ofis Ergonomisi</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">BlazePose (33 Nokta) &amp; Face Mesh Duruş ve Göz-Ekran Mesafe Denetimi</h2>
+                </div>
+                <p class="text-xs text-slate-500">Uyarı eşikleri: &lt; 0,45 m görsel ikaz · &lt; 0,30 m sesli uyarı · 30–60 dk oturma</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Sol: İnteraktif Göz-Ekran Mesafesi ve Oturma Süresi Simülatörü -->
+                <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">Görsel Mesafe ve Duruş Kontrol Simülatörü</h3>
+                            <p class="text-xs text-slate-500">Göz-ekran mesafesini (metre) ve kesintisiz oturma süresini ayarlayın.</p>
+                        </div>
+                        <span id="distanceStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">Güvenli Mesafe (0,65 m)</span>
+                    </div>
+
+                    <canvas id="postureCanvas" class="sim-canvas"></canvas>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-xs">
+                        <div>
+                            <div class="flex justify-between font-semibold mb-1">
+                                <label for="distanceSlider">Göz–Ekran Mesafesi:</label>
+                                <span id="distanceValText" class="font-bold text-cyan-800">0,65 m</span>
+                            </div>
+                            <input id="distanceSlider" type="range" min="0.20" max="0.90" step="0.01" value="0.65" class="w-full accent-cyan-700 cursor-pointer" oninput="updatePostureSim()">
+                            <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                                <span>&lt;0,30m Sesli</span>
+                                <span>&lt;0,45m Görsel</span>
+                                <span>0,50–0,70m İdeal</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between font-semibold mb-1">
+                                <label for="sittingSlider">Kesintisiz Oturma Süresi:</label>
+                                <span id="sittingValText" class="font-bold text-amber-800">25 dk (Hedef: 45 dk)</span>
+                            </div>
+                            <input id="sittingSlider" type="range" min="0" max="75" step="1" value="25" class="w-full accent-amber-600 cursor-pointer" oninput="updatePostureSim()">
+                            <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+                                <span>0 dk</span>
+                                <span>30–60 dk Eşik</span>
+                                <span>75 dk</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Egzersiz Rehberi Seçici (Dokümandaki 7 Egzersiz) -->
+                    <div class="space-y-2">
+                        <div class="text-xs font-bold text-slate-800">Uzun Oturma Sonrası Egzersiz Rehberi (7 Modül)</div>
+                        <div class="flex flex-wrap gap-1.5" id="exerciseChips"></div>
+                        <div id="exerciseDetailBox" class="p-3 rounded-xl bg-cyan-50/70 border border-cyan-200 text-xs text-cyan-950"></div>
+                    </div>
+                </div>
+
+                <!-- Sağ: Başarı Metrikleri Tablosu & Literatür Karşılaştırması -->
+                <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+                    <div class="space-y-3">
+                        <h3 class="text-base font-bold text-slate-900">Platform Başarı Metrikleri (30 Katılımcı · 45 dk)</h3>
+                        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-slate-50 text-slate-700 border-b border-slate-200">
+                                    <tr>
+                                        <th class="py-2 px-2 font-bold">Modül</th>
+                                        <th class="py-2 px-2 font-bold">Doğruluk</th>
+                                        <th class="py-2 px-2 font-bold">Kesinlik</th>
+                                        <th class="py-2 px-2 font-bold">Duyarlılık</th>
+                                        <th class="py-2 px-2 font-bold">F1</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <tr>
+                                        <td class="py-2 px-2 font-medium">Göz Mesafesi Tespiti</td>
+                                        <td class="py-2 px-2 font-semibold text-cyan-800">%95,2</td>
+                                        <td class="py-2 px-2">%94,8</td>
+                                        <td class="py-2 px-2">%96,1</td>
+                                        <td class="py-2 px-2">%95,4</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-2 font-medium">Uzun Süreli Oturma</td>
+                                        <td class="py-2 px-2 font-semibold text-cyan-800">%92,5</td>
+                                        <td class="py-2 px-2">%91,7</td>
+                                        <td class="py-2 px-2">%93,0</td>
+                                        <td class="py-2 px-2">%92,3</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="py-2 px-2 font-medium">Ekrana Aşırı Yaklaşma</td>
+                                        <td class="py-2 px-2 font-semibold text-cyan-800">%90,1</td>
+                                        <td class="py-2 px-2">%89,5</td>
+                                        <td class="py-2 px-2">%90,8</td>
+                                        <td class="py-2 px-2">%90,1</td>
+                                    </tr>
+                                    <tr class="bg-slate-50 font-bold">
+                                        <td class="py-2 px-2">Sistem Ortalaması</td>
+                                        <td class="py-2 px-2 text-emerald-700">%92,6</td>
+                                        <td class="py-2 px-2">%92,0</td>
+                                        <td class="py-2 px-2">%93,3</td>
+                                        <td class="py-2 px-2">%92,6</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 text-xs">
+                        <h4 class="font-bold text-slate-900">Literatürdeki Diğer Modellerle Kıyas</h4>
+                        <ul class="space-y-1.5 text-slate-600 leading-relaxed">
+                            <li><strong>Sarma et al. (2022) [MediaPipe + OpenCV]:</strong> Gerçek zamanlı duruş tespiti var; uyarı ve davranış değişikliği sistemi yok.</li>
+                            <li><strong>Koul et al. (2021) [Computer Vision]:</strong> Statik değerlendirme ile sınırlı, canlı takip yok.</li>
+                            <li><strong>Hassan et al. (2024) [Anket + CV]:</strong> Otomatik tespit yok, öznel bildirim odaklı.</li>
+                            <li><strong>Okunola et al. (2020) [Giyilebilir Cihazlar]:</strong> Duruş ve süreyi takip ediyor ancak harici donanım gerektiriyor.</li>
+                            <li class="text-slate-900 font-semibold"><strong>Önerilen Çalışma (2025):</strong> Harici sensörsüz, kameralı, uyarı, egzersiz rehberliği ve veri yönetimi içeren modüler yapı.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. BÖLÜM: TEKRARLAYAN ZORLANMA YARALANMASI (RSI) İÇİN SOMUT MOLA HATIRLATICILARI (TUI) -->
+        <section id="tui-hatirlatici" class="space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-slate-200 pb-3">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-cyan-700">Bölüm 5 · Çevre Görüş Alanı (Periferi) Tasarımı</span>
+                    <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">RSI İçin Somut (Fiziksel) Mola Hatırlatıcıları (TUI)</h2>
+                </div>
+                <p class="text-xs text-slate-500">11 RSI katılımcısı · 9 ortak tasarım prototipi · 30–60 sn saatlik mikro mola</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Sol: Çevresel Somut Nesne (TUI) Etkileşim Alanı -->
+                <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 flex flex-col items-center justify-between text-center space-y-5">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Sakin &amp; Biçim Değiştiren Somut Nesne</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Sert açılır pencereler yerine çevre görüş alanında yumuşak form ve ışık değişimi sunar.</p>
+                    </div>
+
+                    <!-- Fiziksel TUI Küre Görünümü -->
+                    <div id="tuiOrb" class="tui-orb-calm w-32 h-32 flex flex-col items-center justify-center text-slate-950 select-none">
+                        <span id="tuiMoodIcon" class="text-2xl font-extrabold">◡ ◡</span>
+                        <span id="tuiMoodLabel" class="text-[11px] font-bold mt-1 px-2">Sakin Akış</span>
+                    </div>
+
+                    <div class="w-full space-y-2">
+                        <div id="tuiStatusText" class="text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                            Çalışma akışı kesintisiz sürüyor. Mola zamanı yaklaştığında nesne yavaşça biçim ve sıcak ışık tonu değiştirir.
+                        </div>
+                        <div class="flex flex-wrap justify-center gap-2">
+                            <button type="button" onclick="setTuiState('calm')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-amber-100 text-amber-900 hover:bg-amber-200 cursor-pointer">Sakin Mod</button>
+                            <button type="button" onclick="setTuiState('break')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-orange-100 text-orange-900 hover:bg-orange-200 cursor-pointer">Mola Formuna Geç</button>
+                            <button type="button" onclick="completeTuiBreak()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer">Oyunlaştırılmış Etkileşimle Mola Al</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sağ: Co-Design Nitelikleri ve Sınırlılık Analizi -->
+                <div class="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+                    <h3 class="text-base font-bold text-slate-900">Kullanıcı Katılımlı Tasarım (Co-Design) Temel Nitelikleri</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                            <div class="font-extrabold text-slate-900">1. Sakinlik ve Her An Varlık</div>
+                            <p class="text-slate-600 leading-relaxed">İş ortamına uyum sağlayan, dikkat dağıtmayan, arka planda yumuşak değişimler gösteren fiziksel nesneler.</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                            <div class="font-extrabold text-slate-900">2. Duygusal Biçim Değiştirme</div>
+                            <p class="text-slate-600 leading-relaxed">Sert bir uyarı vermek yerine fiziksel formunu, dokusunu veya duruşunu yavaşça değiştirerek mola zamanını hissettirme.</p>
+                        </div>
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                            <div class="font-extrabold text-slate-900">3. Oyunlaştırılmış Etkileşim</div>
+                            <p class="text-slate-600 leading-relaxed">Mola alma eylemini mekanik bir görevden çıkarıp fiziksel objeyle etkileşime dayalı eğlenceli bir alışkanlığa dönüştürme.</p>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed space-y-1.5">
+                        <div class="font-bold text-slate-900">Neden Geleneksel Dijital Bildirimler Yerine Somut Arayüzler?</div>
+                        <p>
+                            Günde 4 saatten fazla bilgisayar kullanan bireylerde RSI yaygın görülmektedir; her saat başı 30 saniye ile 1 dakika arasında mikro molalar önerilir. Ekranda beliren masaüstü pencereleri ve telefon sesleri çalışma akışını bölerek stresi artırır ve zamanla göz ardı edilir. TUI ise bilgiyi çevre görüş alanında (periferi) sakin biçimde sunar.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. BÖLÜM: TEMEL İÇGÖRÜLER VE ÖNEMLİ ALINTI SENTEZİ -->
+        <section id="sentez" class="space-y-5">
+            <div class="border-b border-slate-200 pb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-cyan-700">Bölüm 6 · Araştırma Sentezi</span>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">Temel İçgörüler ve Önemli Alıntı Kalıpları</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs sm:text-sm">
+                <article class="bg-white border border-slate-200 rounded-2xl p-5 space-y-2">
+                    <div class="font-extrabold text-slate-900">1. Görsel Sağlık ve Astenopi Epidemiolojisi</div>
+                    <p class="text-slate-600 leading-relaxed">
+                        Song ve arkadaşlarının küresel meta-analizinde astenopinin "geniş bir semptom yelpazesi ile karakterize edilen" ve ekran kullanımının yaygınlaşmasıyla "gelişmekte olan bir küresel halk sağlığı sorunu" haline gelen bir durum olduğu vurgulanmaktadır. Baş ve boyun ağrısı görsel gerilime eşlik ederken; mola, ekran ayarları, iklimlendirme ve aydınlatma belirleyici rol oynar.
+                    </p>
+                </article>
+
+                <article class="bg-white border border-slate-200 rounded-2xl p-5 space-y-2">
+                    <div class="font-extrabold text-slate-900">2. Gerçek Zamanlı Sürücü Güvenliği</div>
+                    <p class="text-slate-600 leading-relaxed">
+                        Sawant ve ekibinin çalışmasında, standart web kamerası ve EAR takibiyle geliştirilen altyapının "mevcut Gelişmiş Sürücü Destek Sistemlerinin (ADAS) bir bileşeni olabileceği", "yüksek performanslı ve düşük maliyetli bir sürücü izleme çözümü" sunduğu ve "sıradan, özel olmayan bir donanım üzerinde çalıştırılabileceği" belirtilmektedir.
+                    </p>
+                </article>
+
+                <article class="bg-white border border-slate-200 rounded-2xl p-5 space-y-2">
+                    <div class="font-extrabold text-slate-900">3. Uyumlanabilir Göz Sağlığı Müdahaleleri</div>
+                    <p class="text-slate-600 leading-relaxed">
+                        Zaib ve arkadaşları, ticari yazılımların "yalnızca ekran renklendirmesine veya takvim hatırlatıcılarına odaklandığını" ifade eder. Geliştirilen YZ çerçevesi, "gerilim henüz hissedilmeden önce tahmin edilip önlenmesi" ilkesiyle mikro-rastgele egzersizler sunarak baş dönmesi ve dijital göz yorgunluğunu anlamlı ölçüde azaltır.
+                    </p>
+                </article>
+
+                <article class="bg-white border border-slate-200 rounded-2xl p-5 space-y-2">
+                    <div class="font-extrabold text-slate-900">4. Duruş Takibi ve Ofis Sendromu Önleme</div>
+                    <p class="text-slate-600 leading-relaxed">
+                        Chaikhamwang ve ekibinin çalışmasında, geleneksel yöntemlerin "sınırlı kullanıcı uyumu ve pratik olmaması nedeniyle sıklıkla başarısız olduğu" vurgulanır. MediaPipe tabanlı platform "algılama, uyarı ve müdahaleyi sensörsüz ve maliyet etkin bir çözümde birleştirerek" kalıcı davranış değişikliğini destekler.
+                    </p>
+                </article>
+
+                <article class="bg-white border border-slate-200 rounded-2xl p-5 space-y-2 md:col-span-2 lg:col-span-2">
+                    <div class="font-extrabold text-slate-900">5. Somut Arayüzler ve Sakin Çalışma Ortamları</div>
+                    <p class="text-slate-600 leading-relaxed">
+                        Singh ve arkadaşlarının RSI hastası çalışanlarla yürüttüğü araştırmada, fiziksel nesnelerin "kullanıcıların çevre görüş alanında kesintisiz ve sakin mola hatırlatıcıları sağlama fırsatı" sunduğu gösterilmiştir. Biçim değiştiren objeler iş akışını bozmadan mola farkındalığı oluşturur ve günlük çalışma alanlarında "sakinlik ve her an varlık için tasarım" ilkesini hayata geçirir.
+                    </p>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <!-- Alt Bilgi -->
+    <footer class="bg-white border-t border-slate-200 py-6 mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <div>Ergonomi, Bilgisayar Görüsü ve Görsel Sağlık Sistemleri · Yerel ve Kişisel Veri Gerektirmeyen Etkileşimli Doküman</div>
+            <div>Harici kütüphane bağımlılığı yoktur · Tüm hesaplamalar tarayıcı içinde çalışır</div>
+        </div>
+    </footer>
+
+    <script>
+        /* =====================================================================
+           1. VERİ YAPILARI: 22 RİSK & KORUYUCU FAKTÖR VE 7 EGZERSİZ MODÜLÜ
+           ===================================================================== */
+        const DETERMINANT_FACTORS = [
+            // Risk Faktörleri (OR > 1.0)
+            { name: 'Klima Kullanımı (İç Mekan Havalandırma)', or: '23,02', type: 'risk', note: 'En yüksek olasılık oranına sahip çevresel risk.' },
+            { name: 'Hava Kirliliği Maruziyeti', or: '5,67', type: 'risk', note: 'Oküler irritasyon ve yorgunluğu artırır.' },
+            { name: 'Karanlık İç Aydınlatma', or: '4,89', type: 'risk', note: 'Yetersiz ortam ışığı kontrast zorlanmasına yol açar.' },
+            { name: 'Rüzgarlı Ortam', or: '3,59', type: 'risk', note: 'Gözyaşı filmi buharlaşmasını hızlandırır.' },
+            { name: 'Ayarlanamayan Ekran', or: '3,08', type: 'risk', note: 'Ergonomik olmayan ekran konumlandırması.' },
+            { name: 'Göz Hastalığı Geçmişi', or: '2,59', type: 'risk', note: 'Önceki oküler rahatsızlık yatkınlığı.' },
+            { name: 'Düşük İç Nem Oranı', or: '2,39', type: 'risk', note: 'Göz kuruluğu ve rahatsızlık hissini tetikler.' },
+            { name: 'Hatalı Oturma Duruşu', or: '2,02', type: 'risk', note: 'Boyun, omuz ve sırt yükünü artırır.' },
+            { name: 'Hipermetropi', or: '1,56', type: 'risk', note: 'Uyum (akomodasyon) çabasını yükseltir.' },
+            { name: 'Miyopi', or: '1,51', type: 'risk', note: 'Kırma kusuru kaynaklı görsel yük.' },
+            { name: 'Astigmatizma', or: '1,40', type: 'risk', note: 'Odak netliğinde bozulma ve gerilim.' },
+            { name: 'Kontak Lens Kullanımı', or: '1,33', type: 'risk', note: 'Uzun süreli ekran kullanımında kuruluk riski.' },
+            { name: 'Kısa Uyku Süresi', or: '1,28', type: 'risk', note: 'Yetersiz nöro-görsel toparlanma.' },
+            { name: 'Saat Başı Ekran Süresi Artışı', or: '1,15', type: 'risk', note: 'Her ek saat ile artan astenopi olasılığı.' },
+
+            // Koruyucu Faktörler (OR < 1.0)
+            { name: 'Doğal Işık Maruziyeti', or: '0,01', type: 'protective', note: 'En güçlü koruyucu çevresel etken.' },
+            { name: 'Bilgisayar Kullanım Bilgisi', or: '0,20', type: 'protective', note: 'Ergonomik farkındalık ve doğru ayar bilgisi.' },
+            { name: 'Düzenli Molalar Alma', or: '0,21', type: 'protective', note: 'Aralıklı dinlenme ile görsel ve kas yükünün azalması.' },
+            { name: 'Kaliteli Uyku', or: '0,24', type: 'protective', note: 'Düzenli ve dinlendirici uyku alışkanlığı.' },
+            { name: 'Parlama Önleyici Filtre', or: '0,34', type: 'protective', note: 'Yansıma ve kamaşmayı azaltarak konfor sağlar.' },
+            { name: 'Göz Egzersizleri Yapma', or: '0,70', type: 'protective', note: 'Odak ve kas esnekliğini destekleyen egzersizler.' }
+        ];
+
+        const ERGONOMIC_EXERCISES = [
+            { title: 'Neck Exercise', desc: 'Boyun kaslarındaki statik gerginliği azaltmak için kontrollü boyun hareketleri.' },
+            { title: 'Lunges', desc: 'Uzun süreli oturma sonrası alt ekstremite dolaşımını canlandıran hamle egzersizi.' },
+            { title: 'Eye Massage', desc: 'Göz çevresi kaslarını gevşetmeye yönelik nazik dairesel masaj.' },
+            { title: 'High Knees', desc: 'Hızlı yüksek diz çekme hareketiyle sedanter oturma döngüsünü kırma.' },
+            { title: 'Looking Up and Down', desc: 'Dikey bakış kaslarını esnetmek için yukarı ve aşağı odaklanma.' },
+            { title: 'Neck Tilt', desc: 'Boynu yanlara doğru nazikçe eğerek lateral gerilimi hafifletme.' },
+            { title: 'Shoulder Exercises', desc: 'Omuz kuşağındaki gerginliği çözmek için omuz yuvarlama ve açma hareketleri.' }
+        ];
+
+        /* =====================================================================
+           2. BİLDİRİM VE PANOYA KOPYALAMA YARDIMCILARI
+           ===================================================================== */
+        let toastTimer = null;
+
+        function showToast(message, isWarning = false) {
+            const toast = document.getElementById('statusToast');
+            const msgEl = document.getElementById('toastMessage');
+            const badgeEl = document.getElementById('toastBadge');
+
+            msgEl.textContent = message;
+            badgeEl.className = isWarning
+                ? 'inline-block w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0'
+                : 'inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(hideToast, 3400);
+        }
+
+        function hideToast() {
+            const toast = document.getElementById('statusToast');
+            toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+            toast.classList.remove('opacity-100', 'translate-y-0');
+        }
+
+        function copyReportSummary() {
+            const summaryText = [
+                'Ergonomi, Bilgisayar Görüsü ve Görsel Sağlık Sistemleri Özeti:',
+                '- Astenopi Prevalansı: Genel %51, Bilgisayar Çalışanları %77, Dijital Cihaz Kullanıcıları %90.',
+                '- EAR Uykusuzluk Tespiti: MediaPipe Face Mesh (468 nokta), %92 doğruluk, <1 sn tepki, eşik ~0,25.',
+                '- CAFI & 14 Günlük Deney: Deney grubunda DES 4,2 -> 2,1 (-2,1) ve DAS 3,3 -> 1,5 (-1,8), p < 0,001.',
+                '- Duruş & Mesafe Denetimi: Ortalama %92,6 doğruluk (Göz mesafesi %95,2; <0,45 m görsel, <0,30 m sesli uyarı).',
+                '- Somut Mola Hatırlatıcıları (TUI): Çevre görüş alanında sakin biçim ve ışık değişimi.'
+            ].join('\n');
+
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = summaryText;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('Rapor özeti panoya kopyalandı.');
+            } catch (err) {
+                showToast('Kopyalama işlemi tamamlanamadı.', true);
+            }
+        }
+
+        /* =====================================================================
+           3. RİSK & KORUYUCU FAKTÖRLER FİLTRELEME
+           ===================================================================== */
+        function filterFactors(mode) {
+            const grid = document.getElementById('factorsGrid');
+            const btnAll = document.getElementById('btnFilterAll');
+            const btnRisk = document.getElementById('btnFilterRisk');
+            const btnProt = document.getElementById('btnFilterProtective');
+
+            [btnAll, btnRisk, btnProt].forEach(b => {
+                b.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+            });
+
+            if (mode === 'all') {
+                btnAll.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer';
+            } else if (mode === 'risk') {
+                btnRisk.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white cursor-pointer';
+            } else {
+                btnProt.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 text-white cursor-pointer';
+            }
+
+            const filtered = DETERMINANT_FACTORS.filter(item => mode === 'all' || item.type === mode);
+            grid.innerHTML = '';
+
+            filtered.forEach(item => {
+                const isRisk = item.type === 'risk';
+                const card = document.createElement('div');
+                card.className = isRisk
+                    ? 'p-3 rounded-xl bg-rose-50/50 border border-rose-200/80 flex flex-col justify-between gap-1'
+                    : 'p-3 rounded-xl bg-emerald-50/50 border border-emerald-200/80 flex flex-col justify-between gap-1';
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="font-bold text-slate-900">${item.name}</span>
+                        <span class="shrink-0 px-2 py-0.5 rounded-md font-bold ${isRisk ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">
+                            OR = ${item.or}
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-600">${item.note}</p>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        /* =====================================================================
+           4. EAR (GÖZ YÜZEY ORANI) KANVAS SİMÜLATÖRÜ
+           ===================================================================== */
+        let currentEar = 0.32;
+        let blinkAnimTimer = null;
+
+        function onEarSliderChange(val) {
+            currentEar = parseFloat(val);
+            updateEarUI();
+        }
+
+        function setPresetEar(val, label) {
+            currentEar = val;
+            document.getElementById('earSlider').value = val;
+            updateEarUI();
+            showToast(`${label} seçildi.`);
+        }
+
+        function simulateBlinkCycle() {
+            const prevEar = currentEar;
+            if (blinkAnimTimer) clearInterval(blinkAnimTimer);
+
+            const sequence = [0.22, 0.14, 0.08, 0.16, prevEar];
+            let step = 0;
+            blinkAnimTimer = setInterval(() => {
+                currentEar = sequence[step];
+                document.getElementById('earSlider').value = currentEar;
+                updateEarUI();
+                step++;
+                if (step >= sequence.length) {
+                    clearInterval(blinkAnimTimer);
+                    blinkAnimTimer = null;
+                }
+            }, 90);
+        }
+
+        function updateEarUI() {
+            const sliderValEl = document.getElementById('earSliderValue');
+            const badgeEl = document.getElementById('earAlertBadge');
+
+            sliderValEl.textContent = currentEar.toFixed(2).replace('.', ',');
+
+            if (currentEar < 0.20) {
+                badgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
+                badgeEl.textContent = 'Uykusuzluk İkazı (EAR < 0,20)';
+            } else if (currentEar < 0.25) {
+                badgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+                badgeEl.textContent = 'Eşik Bölgesi (EAR < 0,25)';
+            } else {
+                badgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+                badgeEl.textContent = 'Uyanık (EAR ≥ 0,25)';
+            }
+
+            drawEarCanvas();
+        }
+
+        function drawEarCanvas() {
+            const canvas = document.getElementById('earCanvas');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = Math.max(300, Math.floor(rect.width));
+            canvas.height = 260;
+
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            // Arka plan ızgarası
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < w; x += 32) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            }
+            for (let y = 0; y < h; y += 32) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+            }
+
+            // Göz çizimi (yatay genişlik wEye, dikey açıklık EAR ile orantılı)
+            const cx = w * 0.42;
+            const cy = h * 0.52;
+            const eyeWidth = Math.min(130, w * 0.24);
+            const opennessRatio = Math.max(0.06, Math.min(1, currentEar / 0.34));
+            const eyeHalfHeight = eyeWidth * 0.38 * opennessRatio;
+
+            // Göz akı
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.moveTo(cx - eyeWidth, cy);
+            ctx.quadraticCurveTo(cx, cy - eyeHalfHeight * 1.4, cx + eyeWidth, cy);
+            ctx.quadraticCurveTo(cx, cy + eyeHalfHeight * 1.4, cx - eyeWidth, cy);
+            ctx.fill();
+
+            // İris ve göz bebeği (açıklık yeterliyse)
+            if (eyeHalfHeight > 5) {
+                const irisR = Math.min(eyeHalfHeight * 0.82, eyeWidth * 0.26);
+                ctx.fillStyle = '#0284c7';
+                ctx.beginPath();
+                ctx.arc(cx, cy, irisR, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(cx, cy, irisR * 0.45, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Üst ve alt göz kapağı çizgisi
+            ctx.strokeStyle = currentEar < 0.20 ? '#f43f5e' : '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(cx - eyeWidth, cy);
+            ctx.quadraticCurveTo(cx, cy - eyeHalfHeight * 1.4, cx + eyeWidth, cy);
+            ctx.moveTo(cx - eyeWidth, cy);
+            ctx.quadraticCurveTo(cx, cy + eyeHalfHeight * 1.4, cx + eyeWidth, cy);
+            ctx.stroke();
+
+            // Dikey (h) ve yatay (w) ölçüm eksenleri
+            ctx.strokeStyle = '#fbbf24';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy - eyeHalfHeight * 1.1);
+            ctx.lineTo(cx, cy + eyeHalfHeight * 1.1);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Sağ panel: EAR formülü ve canlı metrikler
+            const infoX = Math.max(cx + eyeWidth + 24, w * 0.66);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = 'bold 13px Inter, sans-serif';
+            ctx.fillText('Göz Yüzey Oranı (EAR)', infoX, 56);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 18px Inter, sans-serif';
+            ctx.fillText(`EAR = ${currentEar.toFixed(2)}`, infoX, 84);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '12px Inter, sans-serif';
+            ctx.fillText('Eşik: ~0,25 (Açık: ~0,32)', infoX, 112);
+            ctx.fillText('Kapalı Göz: ~0,08', infoX, 132);
+            ctx.fillText('Tepki Süresi: < 1 sn', infoX, 152);
+            ctx.fillText('Doğruluk: %92 (468 Nokta)', infoX, 172);
+        }
+
+        /* =====================================================================
+           5. CAFI HESAPLAYICI VE MİKRO EGZERSİZ UYGULAMA
+           ===================================================================== */
+        function updateCafiCalc() {
+            const b = parseInt(document.getElementById('cafiBlink').value, 10);
+            const g = parseInt(document.getElementById('cafiGaze').value, 10);
+            const p = parseInt(document.getElementById('cafiPosture').value, 10);
+            const e = parseInt(document.getElementById('cafiExposure').value, 10);
+
+            document.getElementById('valBlinkDev').textContent = `%${b}`;
+            document.getElementById('valGazeInst').textContent = `%${g}`;
+            document.getElementById('valPostVar').textContent = `%${p}`;
+            document.getElementById('valExposure').textContent = `%${e}`;
+
+            // Eşit ağırlıklı bileşik yorgunluk indeksi (0-100 ölçeği)
+            const cafi = ((b + g + p + e) / 4).toFixed(1);
+            document.getElementById('cafiScoreDisplay').textContent = `${cafi.replace('.', ',')} / 100`;
+
+            let rec = 'Önerilen mikro müdahale: Görsel Farkındalık (30 sn)';
+            if (parseFloat(cafi) >= 65) {
+                rec = 'Önerilen mikro müdahale: Oyunlaştırılmış Görev + Odak Değiştirme (60 sn)';
+            } else if (parseFloat(cafi) >= 40) {
+                rec = 'Önerilen mikro müdahale: Göz Kırpma Eğitimi (45 sn)';
+            }
+            document.getElementById('cafiRecommendation').textContent = rec;
+        }
+
+        function applyMicroExercise() {
+            const sliders = ['cafiBlink', 'cafiGaze', 'cafiPosture', 'cafiExposure'];
+            sliders.forEach(id => {
+                const el = document.getElementById(id);
+                el.value = Math.max(5, parseInt(el.value, 10) - 20);
+            });
+            updateCafiCalc();
+            showToast('30–60 sn mikro müdahale uygulandı; CAFI yorgunluk bileşenleri düşürüldü.');
+        }
+
+        /* =====================================================================
+           6. DURUŞ & MESAFE DENETİMİ VE 7 EGZERSİZ REHBERİ
+           ===================================================================== */
+        function initExercises() {
+            const chipsContainer = document.getElementById('exerciseChips');
+            const detailBox = document.getElementById('exerciseDetailBox');
+
+            ERGONOMIC_EXERCISES.forEach((ex, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = idx === 0
+                    ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-700 text-white cursor-pointer'
+                    : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+                btn.textContent = ex.title;
+
+                btn.onclick = () => {
+                    Array.from(chipsContainer.children).forEach(child => {
+                        child.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+                    });
+                    btn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-cyan-700 text-white cursor-pointer';
+                    detailBox.innerHTML = `<strong>${ex.title}:</strong> ${ex.desc}`;
+                };
+                chipsContainer.appendChild(btn);
+            });
+
+            detailBox.innerHTML = `<strong>${ERGONOMIC_EXERCISES[0].title}:</strong> ${ERGONOMIC_EXERCISES[0].desc}`;
+        }
+
+        function updatePostureSim() {
+            const dist = parseFloat(document.getElementById('distanceSlider').value);
+            const sitMin = parseInt(document.getElementById('sittingSlider').value, 10);
+
+            document.getElementById('distanceValText').textContent = `${dist.toFixed(2).replace('.', ',')} m`;
+            document.getElementById('sittingValText').textContent = `${sitMin} dk (Eşik: 30–60 dk)`;
+
+            const badge = document.getElementById('distanceStatusBadge');
+            if (dist < 0.30) {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800';
+                badge.textContent = `Sesli Uyarı (< 0,30 m): ${dist.toFixed(2).replace('.', ',')} m`;
+            } else if (dist < 0.45) {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+                badge.textContent = `Görsel İkaz (< 0,45 m): ${dist.toFixed(2).replace('.', ',')} m`;
+            } else if (sitMin >= 45) {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+                badge.textContent = `Uzun Oturma Uyarısı (${sitMin} dk)`;
+            } else {
+                badge.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+                badge.textContent = `İdeal Mesafe (${dist.toFixed(2).replace('.', ',')} m)`;
+            }
+
+            drawPostureCanvas(dist, sitMin);
+        }
+
+        function drawPostureCanvas(dist, sitMin) {
+            const canvas = document.getElementById('postureCanvas');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            canvas.width = Math.max(300, Math.floor(rect.width));
+            canvas.height = 260;
+
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            // Ekran çubuğu (sağ tarafta)
+            const screenX = w * 0.78;
+            const screenTop = h * 0.22;
+            const screenH = h * 0.48;
+
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(screenX, screenTop, 8, screenH);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(screenX - 3, screenTop + 6, 4, screenH - 12);
+
+            // Mesafe oranına göre kullanıcı baş konumu (0.20m -> ekrana yakın, 0.90m -> uzak)
+            const normDist = (dist - 0.20) / (0.90 - 0.20);
+            const headX = Math.max(w * 0.16, Math.min(screenX - 45, screenX - (55 + normDist * (w * 0.42))));
+            const headY = h * 0.34;
+
+            // Mesafe çizgisi ve rengi
+            const lineColor = dist < 0.30 ? '#f43f5e' : (dist < 0.45 ? '#fbbf24' : '#34d399');
+            ctx.strokeStyle = lineColor;
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(headX + 16, headY);
+            ctx.lineTo(screenX - 4, headY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // BlazePose 33 nokta temsili (baş, omuz, kalça, diz)
+            const shoulderX = headX - 8;
+            const shoulderY = headY + 46;
+            const hipX = shoulderX - 10;
+            const hipY = shoulderY + 48;
+
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(headX, headY + 14);
+            ctx.lineTo(shoulderX, shoulderY);
+            ctx.lineTo(hipX, hipY);
+            ctx.stroke();
+
+            // Baş ve eklem noktaları
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.arc(headX, headY, 15, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#34d399';
+            [[shoulderX, shoulderY], [hipX, hipY]].forEach(([px, py]) => {
+                ctx.beginPath();
+                ctx.arc(px, py, 5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Durum metinleri
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = 'bold 12px Inter, sans-serif';
+            ctx.fillText(`Mesafe: ${dist.toFixed(2).replace('.', ',')} m`, 20, 32);
+            ctx.fillStyle = lineColor;
+            ctx.fillText(dist < 0.30 ? 'Uyarı: < 0,30 m Sesli İkaz' : (dist < 0.45 ? 'Uyarı: < 0,45 m Görsel İkaz' : 'İdeal Göz Mesafesi'), 20, 52);
+
+            ctx.fillStyle = sitMin >= 45 ? '#fbbf24' : '#94a3b8';
+            ctx.font = '12px Inter, sans-serif';
+            ctx.fillText(`Oturma Süresi: ${sitMin} dk (30–60 dk hedef aralığı)`, 20, h - 22);
+        }
+
+        /* =====================================================================
+           7. SOMUT ARAYÜZ (TUI) ETKİLEŞİM KONTROLLERİ
+           ===================================================================== */
+        function setTuiState(mode) {
+            const orb = document.getElementById('tuiOrb');
+            const icon = document.getElementById('tuiMoodIcon');
+            const label = document.getElementById('tuiMoodLabel');
+            const status = document.getElementById('tuiStatusText');
+
+            if (mode === 'break') {
+                orb.className = 'tui-orb-alert w-32 h-32 flex flex-col items-center justify-center text-slate-950 select-none';
+                icon.textContent = '◔ ◔';
+                label.textContent = 'Mola Zamanı';
+                status.textContent = 'Somut arayüz sıcak ışık ve yumuşak form değişimiyle 30–60 saniyelik mikro mola çağrısı yapıyor.';
+                showToast('TUI nesnesi sakin mola formuna geçiş yaptı.', true);
+            } else {
+                orb.className = 'tui-orb-calm w-32 h-32 flex flex-col items-center justify-center text-slate-950 select-none';
+                icon.textContent = '◡ ◡';
+                label.textContent = 'Sakin Akış';
+                status.textContent = 'Çalışma akışı kesintisiz sürüyor. Mola zamanı yaklaştığında nesne yavaşça biçim ve sıcak ışık tonu değiştirir.';
+                showToast('TUI nesnesi sakin çevre görüş modunda.');
+            }
+        }
+
+        function completeTuiBreak() {
+            setTuiState('calm');
+            document.getElementById('sittingSlider').value = 0;
+            updatePostureSim();
+            showToast('Oyunlaştırılmış TUI etkileşimi ile mikro mola tamamlandı; oturma sayacı sıfırlandı.');
+        }
+
+        /* =====================================================================
+           8. SAYFA BAŞLATMA VE YENİDEN BOYUTLANDIRMA
+           ===================================================================== */
+        window.addEventListener('resize', () => {
+            drawEarCanvas();
+            const dist = parseFloat(document.getElementById('distanceSlider').value);
+            const sitMin = parseInt(document.getElementById('sittingSlider').value, 10);
+            drawPostureCanvas(dist, sitMin);
+        });
+
+        window.addEventListener('DOMContentLoaded', () => {
+            filterFactors('all');
+            updateEarUI();
+            updateCafiCalc();
+            initExercises();
+            updatePostureSim();
+        });
+    </script>
+</body>
+</html>
